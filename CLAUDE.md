@@ -123,3 +123,6 @@
 - 저장 내용: name·charId·seedId·stage·reqIdx·given·inv·flags(bag, bucket, ladder, ladderPlaced, askedLadder, sawHill, hillTip, rockTip, gotCrystal)·completed·x,z
 - 시작 화면 `#titleContinue`('🌱 이어서 키우기' + 이름·씨앗·단계)는 저장이 있을 때만 보임 → `SAVE.resume()`: 식물 단계·가방/사다리 흔적(나무 가방 제거, 사다리 즉시 설치)·위치 복원 후 `raiseRequest()`로 물방울을 다시 올리고 given 복원. stage 3이면 완성 창을 엶
 - '이야기 시작하기'로 새로 시작하면 다음 저장 때 덮어씀. 기기·브라우저마다 따로 저장됨
+- 다른 기기로 옮기기(사용자가 Firebase 없이 QR·링크 방식을 고름): 시작 화면 `#titleMove`·도움말 `#helpMove` → `SAVE.openShare()`가 `#saveShare` 창에 QR(`lib/qrcode/qrcode.js`, qrcode-generator 1.4.4 MIT, 전역 `qrcode`)과 링크 복사·`navigator.share` 보내기
+  - 링크 = 사이트 주소 + `#mj=` + `SAVE.pack()`(배열 JSON → UTF-8 → base64url, 약 60글자). 캐릭터·씨앗은 CHARACTERS/SEEDS 순서 번호, flags는 비트마스크라 **CHARACTERS·SEEDS·FLAGS 순서를 바꾸면 예전 링크가 다른 것으로 읽힘**(뒤에 추가는 괜찮음)
+  - 링크로 열면 `importFromHash()`가 localStorage에 넣고(다 키운 씨앗 목록은 합침) 주소의 #mj를 지운 뒤 시작 화면에 이어하기를 띄움. 옮긴 순간의 진행만 넘어감(실시간 동기화 아님)

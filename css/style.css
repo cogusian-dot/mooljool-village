@@ -466,8 +466,8 @@ button:focus-visible, input:focus-visible { outline: 4px solid rgba(59,168,240,.
 
 /* 숨어 있는 화면은 그리지 않아요(content-visibility). 안 보이는 글자의 글꼴 조각을 미리 받지 않고, 레이아웃·영상 비용도 아껴요.
    allow-discrete 덕분에 사라질 때 페이드아웃은 그대로예요(지원하지 않는 브라우저는 예전처럼 동작). */
-#story:not(.show), #setup:not(.show), #help:not(.show), #complete:not(.show), #videoOverlay:not(.show), #appView:not(.show), #lightbox:not(.show), #info:not(.show) { content-visibility: hidden; }
-#story, #setup, #help, #complete, #videoOverlay, #appView, #lightbox, #info { transition-property: opacity, content-visibility; transition-behavior: allow-discrete; }
+#story:not(.show), #setup:not(.show), #help:not(.show), #saveShare:not(.show), #complete:not(.show), #videoOverlay:not(.show), #appView:not(.show), #lightbox:not(.show), #info:not(.show) { content-visibility: hidden; }
+#story, #setup, #help, #saveShare, #complete, #videoOverlay, #appView, #lightbox, #info { transition-property: opacity, content-visibility; transition-behavior: allow-discrete; }
 
 /* 점프 버튼: 터치 화면에서만 보여요 (✋ 행동 버튼 왼쪽) */
 #jumpBtn { display: none; position: absolute; right: calc(152px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); width: 76px; height: 76px; border-radius: 50%; flex-direction: column; align-items: center; justify-content: center; gap: 0; color: #fff; font-size: 13px; background: var(--blue, #4FA8E8);
@@ -550,3 +550,17 @@ button:focus-visible, input:focus-visible { outline: 4px solid rgba(59,168,240,.
 #titleContinue { flex-direction: column; line-height: 1.15; }
 #titleContinue small { display: block; font-size: .58em; opacity: .9; margin-top: 4px; }
 #titleContinue:not([hidden]) + #titleStart { margin-top: 14px; }
+
+/* 다른 기기로 옮기기 */
+#titleMove { margin-top: 10px !important; font-size: 16px !important; padding: 8px 20px 10px !important; }
+#helpMove { margin-top: 14px; }
+#saveShare { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 18px; background: rgba(60,40,20,.35); opacity: 0; pointer-events: none; transition: opacity .3s; }
+#saveShare.show { opacity: 1; pointer-events: auto; }
+.ssCard { width: min(420px, 100%); max-height: calc(100dvh - 36px); overflow: auto; padding: 24px 24px 18px; text-align: center; }
+.ssCard h3 { font-weight: 400; font-size: 26px; }
+.ssLead { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--ink2); word-break: keep-all; }
+#ssQr { display: block; width: min(260px, 70vw); aspect-ratio: 1; margin: 14px auto 8px; image-rendering: pixelated; border-radius: 18px; background: #fff; padding: 10px; box-shadow: 0 0 0 3px #F3E2CF; }
+.ssInfo { font-size: 16px; }
+.ssBtns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+#ssClose { margin-top: 10px; }
+.ssNote { display: block; margin-top: 10px; font-size: 12.5px; color: var(--ink2); word-break: keep-all; }
