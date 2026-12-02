@@ -34,7 +34,10 @@ const SAVE = (() => {
 
   // 시작 화면 '이어서 키우기' 버튼
   function initTitle() {
+    importFromHash();
     const s = load(), b = $('#titleContinue'); if (!b) return;
+    if ($('#helpMove')) $('#helpMove').onclick = () => { SFX.play('click'); openShare(); };
+    if ($('#titleMove')) { $('#titleMove').hidden = !s; $('#titleMove').onclick = () => { SFX.init(); SFX.play('click'); openShare(); }; }
     if (!s) { b.hidden = true; return; }
     const seed = SEED_BY_ID[s.seedId], step = s.stage >= 3 ? '완성!' : s.stage >= 1 ? '새싹' : '씨앗';
     b.querySelector('small').textContent = `${s.name} · ${plantShort(seed)} ${step}`;
@@ -75,7 +78,54 @@ const SAVE = (() => {
     G.busy = false; refreshObjective(); now();
   }
 
+  // ─── 다른 기기로 옮기기: 저장을 짧은 글자로 바꿔 링크(#mj=…)와 QR로 ───
+  const b64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64 = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  function pack(o) {
+    let mask = 0; FLAGS.forEach((k, i) => { if (o.flags && o.flags[k]) mask |= 1 << i; });
+    const done = (o.completed || []).map(id => SEEDS.findIndex(x => x.id === id)).filter(i => i >= 0);
+    const a = [1, o.name, CHARACTERS.findIndex(c => c.id === o.charId), SEEDS.findIndex(x => x.id === o.seedId), o.stage | 0, o.reqIdx | 0,
+      o.given ? o.given.w | 0 : 0, o.given ? o.given.n | 0 : 0, o.inv.apple | 0, o.inv.water | 0, o.inv.crystal | 0, o.inv.nutrient | 0, mask, done, Math.round((o.x || 0) * 10), Math.round((o.z || 0) * 10)];
+    return b64(new TextEncoder().encode(JSON.stringify(a)));
+  }
+  function unpack(str) {
+    try {
+      const a = JSON.parse(new TextDecoder().decode(unb64(str)));
+      if (!Array.isArray(a) || a[0] !== 1) return null;
+      const ch = CHARACTERS[a[2]], sd = SEEDS[a[3]]; if (!ch || !sd || typeof a[1] !== 'string') return null;
+      const n = (v, hi) => Math.max(0, Math.min(hi, v | 0)), flags = {};
+      FLAGS.forEach((k, i) => { if (a[12] & (1 << i)) flags[k] = true; });
+      return { v: 1, t: Date.now(), name: Array.from(a[1]).slice(0, 8).join(''), charId: ch.id, seedId: sd.id, stage: n(a[4], 3), reqIdx: n(a[5], 9),
+        given: { w: n(a[6], 99), n: n(a[7], 99) }, inv: { apple: n(a[8], 99), water: n(a[9], 99), crystal: n(a[10], 99), nutrient: n(a[11], 99) },
+        flags, completed: (Array.isArray(a[13]) ? a[13] : []).map(i => SEEDS[i] && SEEDS[i].id).filter(Boolean), x: (a[14] | 0) / 10, z: (a[15] | 0) / 10 };
+    } catch (e) { return null; }
+  }
+  function linkFor(o) { return location.origin + location.pathname + '#mj=' + pack(o); }
+  // 링크로 들어오면 그 기록을 이 기기에 저장하고 시작 화면에 '이어서 키우기'를 띄워요
+  function importFromHash() {
+    const m = /[#&]mj=([A-Za-z0-9_-]+)/.exec(location.hash); if (!m) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    const o = unpack(m[1]); if (!o) { setTimeout(() => toast('옮기기 링크를 읽지 못했어요'), 600); return false; }
+    const old = load(); if (old && old.completed) o.completed = [...new Set([...o.completed, ...old.completed])];
+    try { localStorage.setItem(KEY, JSON.stringify(o)); lastJson = ''; } catch (e) { }
+    setTimeout(() => toast(`${o.name}의 ${J(plantShort(SEED_BY_ID[o.seedId]), '을', '를')} 가져왔어요! '이어서 키우기'를 눌러요`), 700);
+    return true;
+  }
+  function openShare() {
+    now();
+    const o = load(); if (!o) { toast('아직 옮길 기록이 없어요. 먼저 씨앗을 심어 봐요'); return; }
+    const url = linkFor(o), el = $('#saveShare');
+    try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#ssQr').src = q.createDataURL(6, 2); } catch (e) { $('#ssQr').removeAttribute('src'); }
+    const step = o.stage >= 3 ? '완성!' : o.stage >= 1 ? '새싹' : '씨앗';
+    $('#ssInfo').textContent = `${o.name} · ${plantShort(SEED_BY_ID[o.seedId])} ${step}`;
+    $('#ssCopy').onclick = async () => { SFX.play('click'); try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); } catch (e) { prompt('이 링크를 복사해 주세요', url); } };
+    $('#ssShare').style.display = navigator.share ? '' : 'none';
+    $('#ssShare').onclick = () => { SFX.play('click'); navigator.share({ title: '물줄때 마을 이어하기', text: `${o.name}의 땀땀이 이어서 키우기`, url }).catch(() => { }); };
+    $('#ssClose').onclick = () => { SFX.play('click'); el.classList.remove('show'); };
+    el.classList.add('show'); SFX.play('open');
+  }
+
   window.addEventListener('pagehide', now);
   document.addEventListener('visibilitychange', () => { if (document.hidden) now(); });
-  return { tick, now, load, initTitle, resume };
+  return { tick, now, load, initTitle, resume, openShare, pack, unpack };
 })();
