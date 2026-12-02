@@ -111,7 +111,7 @@ window.addEventListener('DOMContentLoaded', () => {
     G.floatDrop = makeFloatDrop(); W.scene.add(G.floatDrop);
     setTtamiPlant(G.ttami, 'sunflower', 3, PLANT_SCALE_BIG); // 타이틀용
     G.ttami.userData.plant.visible = true;
-    buildUI();
+    buildUI(); SAVE.initTitle();
     G.mode = 'title';
     G.cam.mode = 'orbit';
     $('#loading').classList.add('hide');
@@ -154,6 +154,7 @@ function update(dt) {
   }
   updateNPCs(dt, t);
   PZ.update(dt, t);
+  SAVE.tick(dt);   // 진행 자동 저장
   MP.update(dt, t);
   updateFloatDrop(dt, t);
   updatePickups(dt);

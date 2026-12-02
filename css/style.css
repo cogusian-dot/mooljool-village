@@ -545,3 +545,8 @@ button:focus-visible, input:focus-visible { outline: 4px solid rgba(59,168,240,.
   #appBar .btn { font-size: 13px !important; padding: 8px 10px 10px !important; }
   #appBar > span { gap: 6px !important; }
 }
+
+/* 시작 화면 '이어서 키우기' */
+#titleContinue { flex-direction: column; line-height: 1.15; }
+#titleContinue small { display: block; font-size: .58em; opacity: .9; margin-top: 4px; }
+#titleContinue:not([hidden]) + #titleStart { margin-top: 14px; }

@@ -7,7 +7,7 @@
 - `lib/three/` : Three.js **r0.147.0** 전역 스크립트(three.min.js, GLTFLoader, OrbitControls, BufferGeometryUtils), 로컬 사본
 - `js/` 일반 `<script>` 태그로 이 순서대로 불러옴. 맨 위에 선언한 const/function을 파일끼리 함께 씀:
   `audio.js`(SFX, Web Audio 합성) → `data.js`(assetURL, CHARACTERS, CARPENTER, SEEDS, APP_LINK — 비개발자가 고치는 파일) →
-  `models.js`(클레이 재질, 캐릭터·식물·땀땀이) → `world.js`(렌더러·마을) → `game.js`(진행·조작·대화·퀘스트, DOMContentLoaded 시작점) → `plaza.js`(광장) → `info.js`(영상·설명 페이지·앱 뷰)
+  `models.js`(클레이 재질, 캐릭터·식물·땀땀이) → `world.js`(렌더러·마을) → `game.js`(진행·조작·대화·퀘스트, DOMContentLoaded 시작점) → `plaza.js`(광장) → `save.js`(진행 저장·이어하기) → `info.js`(영상·설명 페이지·앱 뷰)
 - `assets/` : 에셋 설명은 `assets/넣어야-할-파일.md`(glb 부품 이름 규칙 포함). `assetURL()`은 경로를 그대로 돌려줌. 설명 페이지·앱 화면 이미지는 `data-a`로 적고 `hydrateAssets()`가 화면을 열 때 불러옴(첫 로딩 가볍게)
 - `css/fonts.css`는 fontsource 조각 중 한글·라틴·자모와 사이트 글자에 쓰이는 조각만 남김(한자·특수 조각 160개 제거). 새 기호를 쓰면 기기 글꼴로 보일 수 있음
 - `assets/models/ttami.glb`는 gltfpack(meshoptimizer 1.3)으로 압축됨: `-cc -kn -km -ke -vpf -vn 12`(EXT_meshopt_compression + 12비트 노멀, 위치는 float). 원본 대비 부품 16개·이름·박스 동일 확인. `lib/meshopt/meshopt_decoder.js`(UMD 전역) + `loader.setMeshoptDecoder`, CSP에 `'wasm-unsafe-eval'` 필요. 원본 비압축 GLB는 git 기록(이 변경 이전 커밋)에 있음
@@ -117,3 +117,9 @@
 - 요정 충돌: `npcCollide`/`npcBlocked`가 기물(W.colliders·boxes)·화분(`POT_R` = MINI_SCALE×0.125 ≈ 0.81 + NPC_R)·다른 요정·플레이어와 부딪힘. 걷다가 부딪히면 `npcBonk` → `n.fall`(FALL_T 1.7초) 동안 뒤로 발라당 넘어졌다 일어남(`fallPitch`, root.rotation.order 'YXZ'라 rotation.x가 앞뒤 기울기, 등이 안 묻히게 y를 살짝 띄움) + `SFX.bonk`·먼지. 일어나면 새 목적지. '꽁!' 글자는 사용자 요청으로 없앰
 - 부르는 이름: `nickName()`(data.js) 한글 3~4글자면 뒤 두 글자. 부를 때 `callName`(채현아/민지야), '~이야?' 물을 때 `J(nickName, '이야', '야')`(채현이야?/민지야?)
 - 휴대폰 성능: 조작 버튼에 backdrop-filter 안 씀(WebGL 위 흐림은 매 프레임 다시 그려 버벅임). 터치 화면 pixelRatio 최대 1.25. `adaptQuality` 기준 `AQ.limit` 휴대폰 30ms / 컴퓨터 36ms
+
+## 진행 저장 (js/save.js, 2026-12-02)
+- `SAVE.tick(dt)`(game.js update)가 3초마다 localStorage `mjsave:v1`에 저장. 마을에서 `play && !busy`이거나 `complete`일 때만(광장·언덕 위·햇빛 모으기 중엔 안 함). pagehide·탭 숨김 때도 저장
+- 저장 내용: name·charId·seedId·stage·reqIdx·given·inv·flags(bag, bucket, ladder, ladderPlaced, askedLadder, sawHill, hillTip, rockTip, gotCrystal)·completed·x,z
+- 시작 화면 `#titleContinue`('🌱 이어서 키우기' + 이름·씨앗·단계)는 저장이 있을 때만 보임 → `SAVE.resume()`: 식물 단계·가방/사다리 흔적(나무 가방 제거, 사다리 즉시 설치)·위치 복원 후 `raiseRequest()`로 물방울을 다시 올리고 given 복원. stage 3이면 완성 창을 엶
+- '이야기 시작하기'로 새로 시작하면 다음 저장 때 덮어씀. 기기·브라우저마다 따로 저장됨
